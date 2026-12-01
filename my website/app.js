@@ -27,6 +27,7 @@
     theme: savedTheme === "dark" ? "dark" : "light",
     timerId: null
   };
+  let lastVercelPageView = null;
 
   const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
   const mathCharacters = {
@@ -206,6 +207,20 @@
     }
   };
 
+  function trackVercelPageView() {
+    const slug = (value) => String(value || "unknown").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const parts = ["app", slug(state.page)];
+    if (state.page === "subject") parts.push(slug(state.subject));
+    if (state.page === "quizzes") parts.push(slug(state.subject), slug(state.chapter));
+    if (state.page === "quiz" && state.quiz) parts.push(slug(state.quiz.id), "question", String(state.questionIndex + 1));
+    if (state.page === "result" && state.quiz) parts.push(slug(state.quiz.id));
+    const path = `/${parts.join("/")}`;
+    if (path === lastVercelPageView) return;
+    lastVercelPageView = path;
+    const route = state.page === "quiz" ? "/app/quiz/[quiz]/question/[number]" : state.page === "result" ? "/app/result/[quiz]" : path;
+    window.va?.("pageview", { route, path });
+  }
+
   function render() {
     if (state.timerId !== null) {
       window.clearInterval(state.timerId);
@@ -220,6 +235,7 @@
     if (state.page === "quizzes") root.innerHTML = quizPage();
     if (state.page === "quiz") root.innerHTML = activeQuizPage();
     if (state.page === "result") root.innerHTML = resultPage();
+    trackVercelPageView();
     if (window.MathJax?.typesetPromise) window.MathJax.typesetPromise([root]).catch(() => {});
     bindEvents();
     if (state.page === "quiz") {
@@ -242,7 +258,7 @@
           <form id="entry-form" class="student-entry-form"><label for="student-name">STUDENT NAME</label><input id="student-name" name="name" maxlength="60" autocomplete="name" placeholder="Enter your name" value="${escapeHtml(state.name)}" required /></form>
           <div class="entry-group-label">SELECT YOUR GROUP</div><div class="entry-groups" role="group" aria-label="Select your group"><button class="entry-group ${state.entryGroup === "MT" ? "selected" : ""}" type="button" data-select-group="MT" aria-pressed="${state.entryGroup === "MT"}"><span class="group-monogram">MT</span><span class="entry-group-text"><b>MT Group</b><small>Available now</small></span><span class="group-radio"></span></button><button class="entry-group ${state.entryGroup === "ST" ? "selected" : ""}" type="button" data-select-group="ST" aria-pressed="${state.entryGroup === "ST"}"><span class="group-monogram">ST</span><span class="entry-group-text"><b>ST Group</b><small>Coming soon</small></span><span class="soon-badge">SOON</span></button></div>
           <button class="entry-submit" type="submit" form="entry-form">Start Preparing <span>→</span></button><p class="entry-status" id="entry-message" role="status" aria-live="polite">Your name and group are all you need.</p><p class="entry-privacy"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 2.8 8.1 7 10 4.2-1.9 7-5.5 7-10V6l-7-3Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> Your session stays on this device.</p></div></section>
-      </section><footer class="entry-footer"><span>MAULANA AZAD NATIONAL INSTITUTE OF TECHNOLOGY</span><span>PREPARE WITH PURPOSE <b>✦</b></span></footer>
+      </section><footer class="entry-footer"><span>MAULANA AZAD NATIONAL INSTITUTE OF TECHNOLOGY</span><span>Made by Sarthak &amp; Himanshu</span></footer>
     </main>`;
   }
 
