@@ -30,7 +30,7 @@
 
   const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
   const mathCharacters = {
-    "∫": "\\int", "∬": "\\iint", "∭": "\\iiint", "∮": "\\oint", "∑": "\\sum", "Σ": "\\Sigma",
+    "∫": "\\int", "∬": "\\iint", "∭": "\\iiint", "∮": "\\oint", "∑": "\\sum", "Σ": "\\sum",
     "∇": "\\nabla", "∂": "\\partial", "√": "\\sqrt", "φ": "\\phi", "θ": "\\theta", "π": "\\pi",
     "ρ": "\\rho", "σ": "\\sigma", "α": "\\alpha", "β": "\\beta", "γ": "\\gamma", "λ": "\\lambda",
     "μ": "\\mu", "ω": "\\omega", "ψ": "\\psi", "κ": "\\kappa", "ħ": "\\hbar", "Γ": "\\Gamma", "Δ": "\\Delta", "∞": "\\infty", "≤": "\\le", "≥": "\\ge", "≠": "\\ne",
@@ -112,6 +112,8 @@
   function toMathTex(value) {
     let tex = String(value ?? "")
       .replace(/\[\[frac:([^|]+)\|([^\]]+)\]\]/g, (_, numerator, denominator) => `\\frac{${numerator}}{${denominator}}`);
+    // Render the common compact series notation with vertically placed bounds.
+    tex = tex.replace(/(?:Σ|∑)ₙ₌₁∞/g, "\\sum\\limits_{n=1}^{\\infty}");
     // Keep integral commands separate from words such as "hemisphere". Without
     // this boundary, MathJax reads `∭hemisphere` as one unknown TeX command.
     tex = tex.replace(/([∫∬∭∮])(?=[A-Za-z])/g, "$1 ");
@@ -168,8 +170,8 @@
     addMatches(/(?:∫|∬|∭|∮)[^.!?;\n]*d[A-Za-zθφ](?:\s*d[A-Za-zθφ])*(?:\s*=\s*[^,.;!?]+)?/g);
     addMatches(/(?:∫|∬|∭|∮)[^.!?;\n]*=[^.!?;\n]*/g);
     addMatches(/(?:dy\/dx|dx\/dy|d[xyz]\/d[xyz])\s*(?:=\s*[^,.;!?]+?(?=\s+(?:is|are|where|and)\b|[,.;!?]|$))?/g);
-    addMatches(/(?:(?<![A-Za-z])d[A-Za-zθφ]|(?<![A-Za-z])[A-Za-zφθρσ]|[∇∂][A-Za-zφθρσ]?)\s*=\s*[^,.;!?]+/g);
-    if (!text.includes("[[frac:")) addMatches(/(?:Σ|∑)\s*[^,.;?]*(?=\s+(?:is|are|and|by|with|if|converges|diverges|the)\b|[,.;?]|$)/g);
+    addMatches(/(?:(?<![A-Za-z])d[A-Za-zθφ]|(?<![A-Za-z])[A-Za-zφθρσ]|[∇∂][A-Za-zφθρσ]?)\s*=\s*[^,.;!?]*?(?=\s+(?:off|on|where|and|is|are|at|with|which|then|for)\b|[,.;!?]|$)/g);
+    addMatches(/(?:Σ|∑)\s*(?:(?:\[\[frac:[^\]]+\]\])|[^,.;?!])*?(?=\s+(?:is|are|and|by|with|if|converges|diverges|the)\b|[,.;?!]|(?<!frac):|$)/g);
     addMatches(/(?:div|curl|grad|rot)\s+[^,.;!?]*?=[^,.;!?]+/g);
     addMatches(/(?:\([^()]+\)|[A-Za-z0-9]+)\/(?:\([^()]+\)|[A-Za-z0-9]+)/g);
     addMatches(/e(?:\^\([^)]*\)|[⁰¹²³⁴⁵⁶⁷⁸⁹ⁿⁱˣᵖ⁺⁻⁽⁾]+)/g);
@@ -323,6 +325,64 @@
     return shell(content, "subject");
   }
 
+  function sequenceSeriesPromptImage(question, quiz, questionIndex) {
+    if (!quiz || !["Sequence and Series", "Partial Derivatives", "Integral Calculus", "Vector Calculus", "Ordinary Differential Equations", "Higher Order Differential Equations", "Forces and Equilibrium"].includes(quiz.chapter)) return "";
+    let imageName = "";
+    let imageFolder = "sequence-series-prompts";
+    if (quiz.id === "sample-sequence-basics") {
+      imageName = `basic-q${String(questionIndex + 1).padStart(2, "0")}.png`;
+    } else if (["math-sequence-moderate", "math-sequence-advanced", "math-sequence-mixed"].includes(quiz.id)) {
+      const level = quiz.id.replace("math-sequence-", "");
+      const match = String(question.id || "").match(new RegExp(`math-seq-${level}-q(\\d+)$`));
+      if (match) imageName = `${level}-q${match[1]}.png`;
+    } else if (quiz.id === "math-partial-derivatives-moderate") {
+      imageFolder = "partial-derivatives-prompts";
+      const match = String(question.id || "").match(/math-partials-moderate-q(\d+)$/);
+      if (match) imageName = `moderate-q${match[1]}.png`;
+    } else if (quiz.id === "math-partial-derivatives-basic") {
+      imageFolder = "partial-derivatives-prompts";
+      const match = String(question.id || "").match(/math-partials-basic-q(\d+)$/);
+      if (match) imageName = `basic-q${match[1]}.png`;
+    } else if (["math-partial-derivatives-advanced", "math-partial-derivatives-mixed"].includes(quiz.id)) {
+      imageFolder = "partial-derivatives-prompts";
+      const level = quiz.id.replace("math-partial-derivatives-", "");
+      const match = String(question.id || "").match(new RegExp(`math-partials-${level}-q(\\d+)$`));
+      if (match) imageName = `${level}-q${match[1]}.png`;
+    } else if (["math-integral-calculus-moderate", "math-integral-calculus-advanced", "math-integral-calculus-mixed"].includes(quiz.id)) {
+      imageFolder = "integral-calculus-prompts";
+      const level = quiz.id.replace("math-integral-calculus-", "");
+      const match = String(question.id || "").match(new RegExp(`math-integral-${level}-q(\\d+)$`));
+      if (match) imageName = `${level}-q${match[1]}.png`;
+    } else if (quiz.id === "math-integral-calculus-basic") {
+      imageFolder = "integral-calculus-prompts";
+      const match = String(question.id || "").match(/math-integral-basic-q(\d+)$/);
+      if (match) imageName = `basic-q${match[1]}.png`;
+    } else if (["math-vector-calculus-basic", "math-vector-calculus-moderate", "math-vector-calculus-advanced", "math-vector-calculus-mixed"].includes(quiz.id)) {
+      imageFolder = "vector-calculus-prompts";
+      const level = quiz.id.replace("math-vector-calculus-", "");
+      const match = String(question.id || "").match(new RegExp(`math-vector-${level}-q(\\d+)$`));
+      if (match) imageName = `${level}-q${match[1]}.png`;
+    } else if (["math-ordinary-differential-equations-basic", "math-ordinary-differential-equations-moderate", "math-ordinary-differential-equations-advanced", "math-ordinary-differential-equations-mixed"].includes(quiz.id)) {
+      imageFolder = "ordinary-differential-equations-prompts";
+      const level = quiz.id.replace("math-ordinary-differential-equations-", "");
+      const match = String(question.id || "").match(new RegExp(`math-ode-${level}-q(\\d+)$`));
+      if (match) imageName = `${level}-q${match[1]}.png`;
+    } else if (["math-higher-order-ode-set-01", "math-higher-order-ode-set-02", "math-higher-order-ode-set-03", "math-higher-order-ode-set-04"].includes(quiz.id)) {
+      imageFolder = "higher-order-ode-prompts";
+      const match = String(question.id || "").match(/math-higher-order-ode-set-(0[1-4])-q(\d+)$/);
+      const level = { "01": "basic", "02": "moderate", "03": "advanced", "04": "mixed" }[match?.[1]];
+      if (match && level) imageName = `${level}-q${match[2].padStart(2, "0")}.png`;
+    } else if (["em-forces-equilibrium-basic", "em-forces-equilibrium-moderate", "em-forces-equilibrium-advanced", "em-forces-equilibrium-mixed"].includes(quiz.id)) {
+      imageFolder = "engineering-mechanics-forces-equilibrium-prompts";
+      const level = quiz.id.replace("em-forces-equilibrium-", "");
+      const match = String(question.id || "").match(new RegExp(`em-forces-equilibrium-${level}-q(\\d+)$`));
+      if (match) imageName = `${level}-q${match[1]}.png`;
+    }
+    if (!imageName) return "";
+    const alt = String(question.text || "").replace(/\[\[frac:([^|]+)\|([^\]]+)\]\]/g, "$1 over $2");
+    return `<figure class="sequence-question-image"><img src="/assets/${imageFolder}/${imageName}" alt="${escapeHtml(alt)}" /></figure>`;
+  }
+
   function activeQuizPage() {
     const questions = state.quiz.questions;
     const question = questions[state.questionIndex];
@@ -338,7 +398,9 @@
     const isPyqQuiz = Boolean(state.selectedPyqQuizId);
     const backTarget = isPyqQuiz ? "subject" : "quizzes";
     const backLabel = isPyqQuiz ? "Back to exam mocks" : "Back to practice sets";
-    const content = `<section class="page-content quiz-taking"><button class="back-link" data-nav="${backTarget}"><span class="back-link-arrow" aria-hidden="true">←</span><span>${backLabel}</span></button><div class="attempt-heading"><div><span class="eyebrow">QUIZ ATTEMPT · ${escapeHtml(state.group)} GROUP</span><h1>${escapeHtml(state.quiz.name)}</h1><p>${escapeHtml(state.quiz.subject)} · ${escapeHtml(state.quiz.chapter)}</p></div><div class="attempt-clock"><span>${state.quiz.timeLimitSeconds ? "TIME LEFT" : "TIME TAKEN"}</span><b>${formatTime(state.quiz.timeLimitSeconds ? Math.max(0, state.quiz.timeLimitSeconds - elapsed) : elapsed)}</b></div></div><div class="attempt-progress"><span>QUESTION ${state.questionIndex + 1} OF ${questions.length}</span><div><i style="width:${((state.questionIndex + 1) / questions.length) * 100}%"></i></div><span>${marksLabel}</span></div><div class="attempt-layout"><article class="question-card"><div class="question-label">QUESTION ${String(state.questionIndex + 1).padStart(2, "0")} <span>·</span> ${escapeHtml(question.difficulty || "PRACTICE")}</div><h2 class="question-prompt">${formatQuestionText(question.text)}</h2>${diagram}<div class="answer-options">${options}</div><div class="question-controls"><button type="button" class="secondary-action" data-previous ${state.questionIndex === 0 ? "disabled" : ""}>← Previous</button>${state.questionIndex < questions.length - 1 ? `<button type="button" class="primary-action" data-next>Next question →</button>` : `<button type="button" class="primary-action" data-submit-quiz>Submit quiz</button>`}</div></article><aside class="question-sidebar"><b>QUESTION PALETTE</b><p>${answeredCount} of ${questions.length} answered. Unanswered questions remain unmarked.</p><div class="question-palette-list">${palette}</div><div class="palette-legend"><span></span> Answered</div></aside></div></section>`;
+    const imagePrompt = sequenceSeriesPromptImage(question, state.quiz, state.questionIndex);
+    const prompt = imagePrompt || `<h2 class="question-prompt">${formatQuestionText(question.text)}</h2>`;
+    const content = `<section class="page-content quiz-taking"><button class="back-link" data-nav="${backTarget}"><span class="back-link-arrow" aria-hidden="true">←</span><span>${backLabel}</span></button><div class="attempt-heading"><div><span class="eyebrow">QUIZ ATTEMPT · ${escapeHtml(state.group)} GROUP</span><h1>${escapeHtml(state.quiz.name)}</h1><p>${escapeHtml(state.quiz.subject)} · ${escapeHtml(state.quiz.chapter)}</p></div><div class="attempt-clock"><span>${state.quiz.timeLimitSeconds ? "TIME LEFT" : "TIME TAKEN"}</span><b>${formatTime(state.quiz.timeLimitSeconds ? Math.max(0, state.quiz.timeLimitSeconds - elapsed) : elapsed)}</b></div></div><div class="attempt-progress"><span>QUESTION ${state.questionIndex + 1} OF ${questions.length}</span><div><i style="width:${((state.questionIndex + 1) / questions.length) * 100}%"></i></div><span>${marksLabel}</span></div><div class="attempt-layout"><article class="question-card"><div class="question-label">QUESTION ${String(state.questionIndex + 1).padStart(2, "0")} <span>·</span> ${escapeHtml(question.difficulty || "PRACTICE")}</div>${prompt}${diagram}<div class="answer-options">${options}</div><div class="question-controls"><button type="button" class="secondary-action" data-previous ${state.questionIndex === 0 ? "disabled" : ""}>← Previous</button>${state.questionIndex < questions.length - 1 ? `<button type="button" class="primary-action" data-next>Next question →</button>` : `<button type="button" class="primary-action" data-submit-quiz>Submit quiz</button>`}</div></article><aside class="question-sidebar"><b>QUESTION PALETTE</b><p>${answeredCount} of ${questions.length} answered. Unanswered questions remain unmarked.</p><div class="question-palette-list">${palette}</div><div class="palette-legend"><span></span> Answered</div></aside></div></section>`;
     return shell(content, "quiz");
   }
 
@@ -354,7 +416,9 @@
       const status = !answered ? "Unattempted" : manualReview ? "Response recorded" : correct ? "Correct" : "Incorrect";
       const yourAnswer = !answered ? "Not answered" : manualReview ? answer : Array.isArray(question.options) ? question.options[answer] : answer;
       const expectedAnswer = Array.isArray(question.options) ? question.options[question.answer] : question.answer;
-      return `<article class="review-question ${!answered ? "unanswered" : manualReview ? "manual-review" : correct ? "correct" : "incorrect"}"><div class="review-question-head"><b>Question ${index + 1}</b><span class="review-status">${status}</span></div><h3>${formatQuestionText(question.text)}</h3>${question.diagram ? `<figure class="question-diagram"><img src="${escapeHtml(question.diagram)}" alt="Truss diagram for question ${index + 1}" /><figcaption>Question ${index + 1} diagram</figcaption></figure>` : ""}<div class="review-answer-row"><span>Your answer</span><b>${formatQuestionText(yourAnswer)}</b></div><div class="review-answer-row correct-answer"><span>${manualReview ? "Verified answer" : "Correct answer"}</span><b>${formatQuestionText(expectedAnswer)}</b></div><p class="review-explanation">${formatQuestionText(question.explanation || "No explanation was provided for this question.")}</p>${question.sourcePaper ? `<small class="question-source">${escapeHtml(question.source || "Question source")}: ${escapeHtml(question.sourcePaper)}</small>` : ""}</article>`;
+      const imagePrompt = sequenceSeriesPromptImage(question, state.quiz, index);
+      const promptMarkup = imagePrompt || `<h3>${formatQuestionText(question.text)}</h3>`;
+      return `<article class="review-question ${!answered ? "unanswered" : manualReview ? "manual-review" : correct ? "correct" : "incorrect"}"><div class="review-question-head"><b>Question ${index + 1}</b><span class="review-status">${status}</span></div>${promptMarkup}${question.diagram ? `<figure class="question-diagram"><img src="${escapeHtml(question.diagram)}" alt="Truss diagram for question ${index + 1}" /><figcaption>Question ${index + 1} diagram</figcaption></figure>` : ""}<div class="review-answer-row"><span>Your answer</span><b>${formatQuestionText(yourAnswer)}</b></div><div class="review-answer-row correct-answer"><span>${manualReview ? "Verified answer" : "Correct answer"}</span><b>${formatQuestionText(expectedAnswer)}</b></div><p class="review-explanation">${formatQuestionText(question.explanation || "No explanation was provided for this question.")}</p>${question.sourcePaper ? `<small class="question-source">${escapeHtml(question.source || "Question source")}: ${escapeHtml(question.sourcePaper)}</small>` : ""}</article>`;
     }).join("")}</section>` : "";
     const scoreDisplay = result.percentage === null
       ? `<div class="score-ring unscored"><div><b>${result.attemptedQuestions}/${result.totalQuestions}</b><small>ANSWERED</small></div></div><div class="score-copy"><span>RESPONSE STATUS</span><strong>Self-review</strong><small>${escapeHtml(message)}</small></div>`
@@ -396,7 +460,9 @@
   }
 
   function startQuiz() {
-    const chapterQuiz = data.chapterQuizSets.find((quiz) => quiz.id === state.selectedChapterQuizId) || data.chapterQuizSets.find((quiz) => quiz.subjectId === state.subject && quiz.chapter === state.chapter);
+    const selectedChapterQuiz = data.chapterQuizSets.find((quiz) => quiz.id === state.selectedChapterQuizId);
+    const isSequenceBasicSample = state.subject === "mathematics" && state.chapter === "Sequence and Series" && !state.selectedChapterQuizId;
+    const chapterQuiz = selectedChapterQuiz || (isSequenceBasicSample ? null : data.chapterQuizSets.find((quiz) => quiz.subjectId === state.subject && quiz.chapter === state.chapter));
     const pyqQuiz = data.pyqQuizSets?.find((quiz) => quiz.id === state.selectedPyqQuizId);
     const sourceQuiz = pyqQuiz || chapterQuiz || data.sampleQuiz;
     state.quiz = { ...sourceQuiz, questions: sourceQuiz.questions.map((question) => ({ ...question, ...(question.options ? { options: [...question.options] } : {}) })) };
