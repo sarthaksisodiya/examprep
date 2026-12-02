@@ -342,7 +342,7 @@
   }
 
   function sequenceSeriesPromptImage(question, quiz, questionIndex) {
-    if (!quiz || !["Sequence and Series", "Partial Derivatives", "Integral Calculus", "Vector Calculus", "Ordinary Differential Equations", "Higher Order Differential Equations", "Forces and Equilibrium"].includes(quiz.chapter)) return "";
+    if (!quiz || !["Sequence and Series", "Partial Derivatives", "Integral Calculus", "Vector Calculus", "Ordinary Differential Equations", "Higher Order Differential Equations", "Forces and Equilibrium", "Trusses", "Centroid and Moment of Inertia", "SFD and BMD", "Friction"].includes(quiz.chapter)) return "";
     let imageName = "";
     let imageFolder = "sequence-series-prompts";
     if (quiz.id === "sample-sequence-basics") {
@@ -392,6 +392,26 @@
       imageFolder = "engineering-mechanics-forces-equilibrium-prompts";
       const level = quiz.id.replace("em-forces-equilibrium-", "");
       const match = String(question.id || "").match(new RegExp(`em-forces-equilibrium-${level}-q(\\d+)$`));
+      if (match) imageName = `${level}-q${match[1]}.png`;
+    } else if (["em-trusses-basic", "em-trusses-moderate", "em-trusses-advanced"].includes(quiz.id)) {
+      imageFolder = "trusses-prompts";
+      const level = quiz.id.replace("em-trusses-", "");
+      const match = String(question.id || "").match(new RegExp(`em-trusses-${level}-q(\\d+)$`));
+      if (match) imageName = `${level}-q${match[1]}.png`;
+    } else if (["em-centroid-moi-basic", "em-centroid-moi-moderate", "em-centroid-moi-advanced", "em-centroid-moi-mixed"].includes(quiz.id)) {
+      imageFolder = "centroid-moi-prompts";
+      const level = quiz.id.replace("em-centroid-moi-", "");
+      const match = String(question.id || "").match(new RegExp(`em-centroid-moi-${level}-q(\\d+)$`));
+      if (match) imageName = `${level}-q${match[1]}.png`;
+    } else if (["em-sfd-bmd-basic", "em-sfd-bmd-moderate", "em-sfd-bmd-advanced", "em-sfd-bmd-mixed"].includes(quiz.id)) {
+      imageFolder = "sfd-bmd-prompts";
+      const level = quiz.id.replace("em-sfd-bmd-", "");
+      const match = String(question.id || "").match(new RegExp(`em-sfd-bmd-${level}-q(\\d+)$`));
+      if (match) imageName = `${level}-q${match[1]}.png`;
+    } else if (["em-friction-basic", "em-friction-moderate", "em-friction-advanced", "em-friction-mixed"].includes(quiz.id)) {
+      imageFolder = "friction-prompts";
+      const level = quiz.id.replace("em-friction-", "");
+      const match = String(question.id || "").match(new RegExp(`em-friction-${level}-q(\\d+)$`));
       if (match) imageName = `${level}-q${match[1]}.png`;
     }
     if (!imageName) return "";
